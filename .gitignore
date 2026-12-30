@@ -1,0 +1,8 @@
+runs/
+__pycache__/
+.pytest_cache/
+.env
+*.token
+kaggle.json
+.DS_Store
+.venv/
