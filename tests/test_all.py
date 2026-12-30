@@ -10,7 +10,7 @@ ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT))
 from matching import groups, match, must_be_same  # noqa: E402
 from questions import SKILLS, VERSIONS, carries, finish, make_items, question, right_answer  # noqa: E402
-from run import make_calls, repair  # noqa: E402
+from run import make_calls, read_calls, repair  # noqa: E402
 from scoring import score  # noqa: E402
 
 ADD = {"id": "a", "skill": "addition", "a": 504, "b": 592}
@@ -90,7 +90,19 @@ def test_scoring_when_cut():
 
 def test_extra_text():
     assert not score("#### 5", "stop", 5)["extra_text"]
+    assert not score("#### **1,096**", "stop", 1096)["extra_text"]
     assert score("2 + 3 = 5\n#### 5", "stop", 5)["extra_text"]
+    assert score("#### 2 + 3 = 5", "stop", 5)["extra_text"]                  # working after ####
+    assert score('#### The 3rd letter of "broad" is o', "stop", "o")["extra_text"]
+
+
+def test_answer_only_replies_start_with_the_marker(tmp_path):
+    assert run("look", "--model", "pretend", "--out", tmp_path).returncode == 0
+    saved = [json.loads(line) for line in (tmp_path / "calls.jsonl").read_text().splitlines()]
+    assert {(r["mode"], r["reply_start"]) for r in saved} == {("answer", "####"), ("steps", "")}
+    assert not any(r["reply"].startswith("####") for r in saved)              # the saved reply is only what it wrote
+    assert all(r["reply"].startswith("####") and r["status"] in ("right", "wrong")
+               for r in read_calls(tmp_path) if r["mode"] == "answer")
 
 
 def rows(item, statuses):

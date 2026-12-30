@@ -24,6 +24,7 @@
     "frequency_penalty": 0.0,
     "repetition_penalty": 1.0
   },
+  "reply_start": {"answer": "####", "steps": ""},
   "max_tokens": {"answer": 32, "steps": 2048},
   "max_model_len": 4096
 }

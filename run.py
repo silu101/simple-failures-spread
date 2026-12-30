@@ -44,6 +44,7 @@ def read_calls(out):
     for line in path.read_text().splitlines() if path.exists() else []:
         r = json.loads(line)
         r["right"] = right_answer(r["item"], r["version"])
+        r["reply"] = r.get("reply_start", "") + r["reply"]       # what we wrote for the model + what it wrote
         rows.append({**r, **score(r["reply"], r["finish_reason"], r["right"])})
     return rows
 
@@ -94,7 +95,7 @@ def ask(calls, model_name, out):
     path = out / "calls.jsonl"
     repair(path)
     done = {r["key"] for r in read_calls(out)}
-    todo = [c for c in calls if c["key"] not in done]
+    todo = [{**c, "reply_start": settings["reply_start"][c["mode"]]} for c in calls if c["key"] not in done]
     print(f"{len(calls)} calls, {len(calls) - len(todo)} already saved, {len(todo)} to ask")
     if not todo:
         return
@@ -114,7 +115,7 @@ def ask(calls, model_name, out):
             "code_version": shell("git", "rev-parse", "--short", "HEAD"),
             "uncommitted_changes": bool(shell("git", "status", "--porcelain")),
             "gpu": shell("nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader"),
-            "software": software(), "exact_text_sent_example": model.wrap(todo[0]["prompt"])}) + "\n")
+            "software": software(), "exact_text_sent_example": model.wrap(todo[0])}) + "\n")
 
 
 # ---------------------------------------------------------------- pages to read

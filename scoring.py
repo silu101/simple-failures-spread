@@ -56,5 +56,5 @@ def score(reply, finish_reason, right):
         status = "cut" if finish_reason == "length" else "no_answer"
     else:
         status = "right" if answer == right else "wrong"
-    extra = not bare and (len(lines) > 2 or (len(lines) > 0 and not lines[0].strip().startswith("####")))
+    extra = bool(lines) and (not bare or "=" in reply)      # anything besides the answer, before or after ####
     return {"answer": answer, "status": status, "extra_text": extra}

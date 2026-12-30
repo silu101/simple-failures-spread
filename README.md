@@ -2,7 +2,7 @@
 
 We find small questions that a model fails every time, then test whether bigger tasks containing them fail too.
 
-**Status:** the code is tested on a pretend model and its scorer on real replies from earlier runs. No real model has been run with it yet. Stages 1 and 2 are built. Stages 3 and 4 are built only after the pilot, because the pilot decides what they should look like.
+**Status:** the first look (56 calls) has run on Gemma 4 31B. It showed that the answer-only prompt was not enough on its own, so we now start those replies with `####`. That change still needs its own look on the real model. Stages 1 and 2 are built. Stages 3 and 4 are built only after the pilot, because the pilot decides what they should look like.
 
 ## The stages
 
@@ -26,7 +26,7 @@ Open `read.md` in the run folder and read all 56. For each one, ask:
 4. **Did we read the answer correctly?** Compare "we read" with the reply.
 5. **Was anything cut off?**
 
-In `report.md`, "No answer", "Cut" and "Extra text" should all be 0. If they are not, change the wording in `MODES` in `questions.py`, commit, and run again with a new folder (`look2`). Usually this takes two or three rounds.
+In `report.md`, "No answer", "Cut" and "Extra text" should all be 0. If they are not, change the wording in `MODES` in `questions.py` or `reply_start` in `settings.json`, commit, and run again with a new folder (`look2`). Usually this takes two or three rounds.
 
 When it passes, freeze the wording: `git tag prompts-v1`. After that, do not change questions or prompts.
 
@@ -65,6 +65,7 @@ If a run stops, give the same command again. It carries on where it stopped. To 
 | Choice | Value | Why |
 |---|---|---|
 | Answer format | `#### answer` | Easy for a program to find |
+| Start of the reply, answer only | `####`, written by us | Told not to show working, Gemma still did in 9 of 14 letters replies, mostly in the bigger tasks. That made the versions unfair to compare |
 | Tokens, answer only | 32 | An answer needs about 10. The rest shows us when the model ignores the instruction |
 | Tokens, step by step | 2,048 | Earlier runs cut many replies at 1,024. A higher limit costs nothing unless it is used |
 | Temperature | 0.7 | At 0 the four tries would be nearly identical |
@@ -91,7 +92,7 @@ We never guess from other text. A step is **failing** only with four *readable* 
 
 | Save | Where | Why |
 |---|---|---|
-| Every question, full reply, seed, token count and stop reason | `calls.jsonl` | It cannot be recreated without paying again |
+| Every question, full reply, how we started the reply, seed, token count and stop reason | `calls.jsonl` | It cannot be recreated without paying again |
 | Model version, settings and prompts | `settings.json` | Shows exactly what was run |
 | Time, GPU, software and code version of each session | `sessions.jsonl` | Explains differences later |
 | One example of the exact text sent | `sessions.jsonl` | Shows hidden formatting |
@@ -108,7 +109,7 @@ We never guess from other text. A step is **failing** only with four *readable* 
 | The scorer deleted answers such as `<299>` | Fixed and tested |
 | Unreadable or cut replies were scored by guessing, some right by luck | They get their own score |
 | Prompts with `<integer>` were copied into replies | No placeholders in prompts |
-| Some models showed working in "answer only" | Counted as "Extra text" |
+| Some models showed working in "answer only" | We start the reply with `####`, and anything besides the answer is counted as "Extra text" |
 | One try decided whether a step fails | Four tries choose, four new ones measure |
 | Our written plan matched sums only on the number of carries | Also on carries that pass through a 9, which were strongly linked to failures |
 | Settings could differ between parts of a run | A folder refuses different settings |
